@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart ID System | Amit Murolia</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Hind:wght@400;600;700&display=swap');
+        :root { --p-color: #00468b; --accent: #ffcc00; }
+        body { font-family: 'Poppins', 'Hind', sans-serif; background: #eef2f7; margin: 0; display: flex; }
+
+        /* --- Login Screen with Instructions --- */
+        #login-screen { position: fixed; inset: 0; background: #0a192f; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10000; }
+        .scrolling-banner { background: #000; color: var(--accent); padding: 10px 0; width: 100%; position: fixed; top: 0; text-align:center; font-weight: bold; border-bottom: 2px solid var(--accent); }
+        .login-container { display: flex; width: 950px; background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        
+        .instruction-side { flex: 1.3; padding: 30px; background: #f8fafc; border-right: 1px solid #ddd; overflow-y: auto; max-height: 80vh; }
+        .instruction-side h2 { color: var(--p-color); border-bottom: 3px solid var(--accent); display: inline-block; margin-bottom: 15px; font-family: 'Hind'; }
+        .step-box { background: white; padding: 12px; border-left: 5px solid var(--p-color); margin-bottom: 10px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .step-box b { color: #b91c1c; display: block; margin-bottom: 3px; }
+        .step-box p { margin: 0; font-size: 13px; color: #444; line-height: 1.5; }
+
+        .auth-side { flex: 0.7; padding: 40px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+
+        /* --- Dashboard --- */
+        #dashboard { display: none; width: 100%; }
+        .sidebar { width: 380px; background: #fff; height: 100vh; position: fixed; padding: 25px; border-right: 1px solid #ddd; overflow-y: auto; box-sizing: border-box; }
+        .main-view { margin-left: 380px; padding: 30px; width: calc(100% - 380px); }
+        .dashboard-marquee { background: var(--p-color); color: white; padding: 8px; font-weight: bold; border-radius: 5px; margin-bottom: 15px; }
+
+        label { display: block; font-weight: 600; margin-top: 10px; font-size: 11px; color: #555; }
+        input, textarea, select { width: 100%; padding: 9px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 13px; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; color: white; margin-top: 10px; }
+
+        /* --- ID Card Grid (Standard CR80) --- */
+        #printArea { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; width: 210mm; margin: 0 auto; }
+
+        /* Card Frame Fix */
+        .id-card { 
+            width: 3.375in; height: 2.125in; background: white; border-radius: 10px; 
+            position: relative; overflow: hidden; border: 1.2px solid #bbb; 
+            display: flex; flex-direction: column; box-sizing: border-box;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .id-card-v { width: 2.125in; height: 3.375in; }
+
+        .card-head { 
+            background: linear-gradient(135deg, var(--p-color) 0%, #1e40af 100%); 
+            height: 48px; color: white; display: flex; align-items: center; justify-content: center; 
+            border-bottom: 2.5px solid var(--accent); padding: 0 10px; text-align: center; overflow: hidden;
+        }
+        .card-head h3 { margin: 0; font-weight: 700; line-height: 1.1; width: 100%; font-size: clamp(8px, 2.5vw, 11px); }
+
+        .gold-seal { position: absolute; top: 52px; right: 10px; width: 32px; height: 32px; background: var(--accent); border-radius: 50%; border: 2px dashed #fff; display: flex; align-items: center; justify-content: center; font-size: 6.5px; font-weight: 900; color: #000; transform: rotate(15deg); z-index: 5; }
+
+        .card-body { display: flex; padding: 10px; align-items: center; flex-grow: 1; position: relative; overflow: hidden; }
+        .body-v { flex-direction: column; text-align: center; }
+
+        /* PHOTO SIZE FIX - फोटो अब कभी बड़ी नहीं होगी */
+        .photo-box { 
+            border: 2px solid white; border-radius: 4px; overflow: hidden; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); background: #eee; 
+            flex-shrink: 0; z-index: 2;
+            width: 21mm; height: 27mm; /* Standard Photo Size */
+        }
+        .photo-v-box { width: 26mm; height: 32mm; margin-bottom: 5px; }
+        .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .info-box { flex-grow: 1; padding-left: 10px; font-size: 10px; text-align: left; z-index: 2; overflow: hidden; }
+        .info-v { padding-left: 0; width: 100%; }
+        .info-box b { color: var(--p-color); display: inline-block; min-width: 52px; }
+
+        .qr-area { position: absolute; bottom: 32px; right: 8px; width: 36px; height: 36px; background: white; border: 1px solid #ddd; padding: 2px; z-index: 5; }
+
+        .card-footer { height: 25px; background: #fff; border-top: 1px solid #eee; padding: 0 10px; display: flex; justify-content: space-between; align-items: center; font-size: 8px; font-weight: bold; }
+        .sign-img { height: 18px; mix-blend-mode: multiply; }
+
+        @media print { .no-print, #login-screen { display: none !important; } .main-view { margin: 0; } #printArea { gap: 10px; padding: 10mm 0; } }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="scrolling-banner">
+        <marquee scrollamount="12">🚀 DEVELOPED BY: AMIT MUROLIA (BCI) | राजकीय उच्च माध्यमिक विद्यालय, नारी (चिड़ावा) ✨</marquee>
+    </div>
+    <div class="login-container">
+        <div class="instruction-side">
+            <h2>📖 उपयोग करने के निर्देश (Instructions)</h2>
+            <div class="step-box"><b>1. कार्य मोड चुनें:</b><p>एक कार्ड के लिए 'Single' और ज्यादा कार्ड्स के लिए 'Bulk' चुनें। एक्सेल से डेटा कॉपी करके पेस्ट करें।</p></div>
+            <div class="step-box"><b>2. फोटो अपलोड करें:</b><p>एक्सेल डेटा पेस्ट करते ही नीचे छात्रों की लिस्ट आएगी, वहां से फोटो चुनें। फोटो ऑटो-साइज हो जाएगी।</p></div>
+            <div class="step-box"><b>3. डिजाइन और लेबल:</b><p>आप Horizontal या Portrait डिजाइन चुन सकते हैं। साइडबार से 'Labels' (Name, Father आदि) को बदल सकते हैं।</p></div>
+            <div class="step-box"><b>4. क्यूआर और सील:</b><p>हर कार्ड पर 'Verified' सील और यूनिक QR कोड अपने आप लग जाएगा।</p></div>
+            <div class="step-box"><b>5. प्रिंटिंग सेटिंग:</b><p>प्रिंट निकालते समय 'Margins' को 'None' पर रखें ताकि कार्ड का साइज 3.37x2.12 इंच ही आए।</p></div>
+        </div>
+        <div class="auth-side">
+            <div style="font-size: 50px;">🏛️</div>
+            <h3 style="color:var(--p-color)">ID पोर्टल लॉगिन</h3>
+            <input type="password" id="passInp" placeholder="Password (Nari123)" style="text-align:center; padding:12px; border-radius:10px; border:1px solid #ddd; margin-bottom:15px; width:100%;">
+            <button class="btn" style="background:var(--p-color); width:100%;" onclick="login()">Enter Dashboard</button>
+        </div>
+    </div>
+</div>
+
+<div id="dashboard">
+    <div class="main-layout">
+        <div class="sidebar no-print">
+            <div class="dashboard-marquee"><marquee>AMIT MUROLIA (BCI) - स्मार्ट आईडी कार्ड जनरेटर ✨</marquee></div>
+            
+            <label>कार्ड डिजाइन (Orientation)</label>
+            <select id="orient"><option value="h">Horizontal (लेटा हुआ)</option><option value="v">Portrait (खड़ा)</option></select>
+
+            <label>🏷️ लेबल्स बदलें (Labels)</label>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:5px;">
+                <input type="text" id="l_name" value="NAME"><input type="text" id="l_father" value="FATHER">
+                <input type="text" id="l_class" value="CLASS"><input type="text" id="l_mob" value="MOBILE">
+                <input type="text" id="l_add" value="ADDRESS">
+            </div>
+
+            <label>इनपुट मोड</label>
+            <select id="mode" onchange="toggleMode()"><option value="bulk">Bulk (एक्सेल से)</option><option value="single">Single (मैन्युअल)</option></select>
+
+            <div id="bulkSec">
+                <label>एक्सेल डेटा पेस्ट करें</label>
+                <textarea id="excelInput" rows="3" oninput="listStudents()"></textarea>
+                <div id="stuMgr" style="margin-top:10px; max-height: 120px; overflow-y:auto; border:1px solid #eee;"></div>
+            </div>
+
+            <div id="singleSec" style="display:none;">
+                <input type="text" id="s_name" placeholder="नाम"><input type="text" id="s_father" placeholder="पिता का नाम"><input type="text" id="s_class" placeholder="कक्षा">
+                <input type="text" id="s_mob" placeholder="मोबाइल"><input type="text" id="s_add" placeholder="पता">
+                <label>छात्र फोटो</label><input type="file" id="s_photo">
+            </div>
+
+            <label>स्कूल का नाम</label><input type="text" id="schName" value="राजकीय उच्च माध्यमिक विद्यालय, नारी (चिड़ावा)">
+            <label>फुटर टेक्स्ट (Session/Seal)</label><input type="text" id="fText" value="ACADEMIC SESSION: 2025-26">
+            <label>थीम कलर</label><input type="color" id="theme" value="#00468b">
+            <label>डिजिटल हस्ताक्षर (Principal)</label><input type="file" id="signInp">
+
+            <button class="btn" style="background:#10b981" onclick="render()">✅ कार्ड तैयार करें</button>
+            <button class="btn" style="background:var(--p-color)" onclick="window.print()">🖨️ प्रिंट निकालें</button>
+        </div>
+        <div class="main-view">
+            <div id="printArea"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let bulkPhotos = {}, singleP = "", signP = "";
+    function login() { if(document.getElementById('passInp').value === "Nari123") { document.getElementById('login-screen').style.display='none'; document.getElementById('dashboard').style.display='block'; } else alert("Access Denied!"); }
+    document.getElementById('signInp').onchange = e => { let r = new FileReader(); r.onload=()=>signP=r.result; r.readAsDataURL(e.target.files[0]); };
+    document.getElementById('s_photo').onchange = e => { let r = new FileReader(); r.onload=()=>singleP=r.result; r.readAsDataURL(e.target.files[0]); };
+    function toggleMode() { let m = document.getElementById('mode').value; document.getElementById('bulkSec').style.display = (m==='bulk') ? 'block' : 'none'; document.getElementById('singleSec').style.display = (m==='single') ? 'block' : 'none'; }
+    function listStudents() { const raw = document.getElementById('excelInput').value.trim(); const mgr = document.getElementById('stuMgr'); mgr.innerHTML = ""; raw.split('\n').forEach((line, i) => { let d = line.split('\t'); if(d[1]) mgr.innerHTML += `<div style="font-size:10px; padding:4px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;"><span>${d[1]}</span><input type="file" onchange="uploadBulk(${i}, this)" style="width:70px;"></div>`; }); }
+    function uploadBulk(i, inp) { let r = new FileReader(); r.onload=()=>bulkPhotos[i]=r.result; r.readAsDataURL(inp.files[0]); }
+
+    function render() {
+        const area = document.getElementById('printArea'); area.innerHTML = "";
+        const school = document.getElementById('schName').value, color = document.getElementById('theme').value, foot = document.getElementById('fText').value;
+        const orient = document.getElementById('orient').value;
+        const labels = { n: document.getElementById('l_name').value, f: document.getElementById('l_father').value, c: document.getElementById('l_class').value, m: document.getElementById('l_mob').value, a: document.getElementById('l_add').value };
+        document.documentElement.style.setProperty('--p-color', color);
+        
+        let data = [];
+        if(document.getElementById('mode').value==='bulk') {
+            document.getElementById('excelInput').value.trim().split('\n').forEach((line, i) => {
+                let d = line.split('\t'); if(d[1]) data.push({ c: d[0], n: d[1], f: d[2], m: d[3]||'', a: d[4]||'', p: bulkPhotos[i] });
+            });
+        } else {
+            data.push({ n: document.getElementById('s_name').value, f: document.getElementById('s_father').value, c: document.getElementById('s_class').value, m: document.getElementById('s_mob').value, a: document.getElementById('s_add').value, p: singleP });
+        }
+
+        data.forEach((item, index) => {
+            const cardId = `qr-${index}`, card = document.createElement('div');
+            card.className = (orient==='h') ? 'id-card' : 'id-card id-card-v';
+            card.innerHTML = `
+                <div class="card-head"><h3>${school}</h3></div>
+                <div class="gold-seal">VERIFIED</div>
+                <div class="card-body ${(orient==='v') ? 'body-v' : ''}">
+                    <div class="photo-box ${(orient==='h') ? 'photo-h' : 'photo-v-box'}"><img src="${item.p || 'https://via.placeholder.com/150'}"></div>
+                    <div class="info-box ${(orient==='v') ? 'info-v' : ''}">
+                        <div><b>${labels.n}:</b> ${item.n}</div>
+                        <div><b>${labels.f}:</b> ${item.f}</div>
+                        <div><b>${labels.c}:</b> ${item.c}</div>
+                        <div><b>${labels.m}:</b> ${item.m}</div>
+                        <div style="font-size:8.5px; white-space:normal; height:20px; overflow:hidden;"><b>${labels.a}:</b> ${item.a}</div>
+                    </div>
+                    ${(orient==='h') ? `<div id="${cardId}" class="qr-area"></div>` : ''}
+                </div>
+                <div class="card-footer"><span>${foot}</span><img src="${signP}" class="sign-img"></div>
+            `;
+            area.appendChild(card);
+            if(orient==='h') new QRCode(document.getElementById(cardId), { text: `Name: ${item.n}, Class: ${item.c}`, width: 36, height: 36, colorDark: color });
+        });
+    }
+</script>
+</body>
+</html>
